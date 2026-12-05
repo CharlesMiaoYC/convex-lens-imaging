@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>凸透镜成像规律 · 交互演示</title>
+<style>
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    padding:22px 16px 48px;
+    background:radial-gradient(1100px 620px at 50% -12%, #1b2942 0%, #0b1120 62%) fixed;
+    color:#e2e8f0;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;}
+
+  header{margin-bottom:18px;}
+  h1{
+    margin:0 0 6px;font-size:clamp(20px,3.4vw,27px);letter-spacing:.5px;
+    background:linear-gradient(90deg,#7dd3fc,#a78bfa 60%,#f0abfc);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-weight:800;
+  }
+  .sub{margin:0;font-size:13.5px;color:#94a3b8;}
+
+  .layout{display:grid;gap:14px;}
+  @media(min-width:900px){
+    .layout{grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);align-items:start;}
+  }
+
+  .card{
+    background:rgba(30,41,59,.55);
+    border:1px solid rgba(148,163,184,.16);
+    border-radius:16px;
+    padding:14px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 8px 26px rgba(0,0,0,.28);
+  }
+
+  .stage{position:relative;width:100%;}
+  .stage canvas{display:block;width:100%;border-radius:10px;}
+
+  .legend{
+    display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:11px;
+    font-size:12px;color:#94a3b8;
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:16px;height:3px;border-radius:2px;display:inline-block;}
+
+  .side{display:grid;gap:14px;}
+
+  .ctrl{margin-bottom:16px;}
+  .ctrl:last-of-type{margin-bottom:12px;}
+  .ctrl-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:13px;color:#cbd5e1;margin-bottom:9px;
+  }
+  .ctrl-head b{
+    font-size:15px;color:#7dd3fc;font-variant-numeric:tabular-nums;
+    font-weight:700;
+  }
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:6px;border-radius:4px;outline:none;
+    background:linear-gradient(90deg,#0ea5e9,#818cf8);
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:19px;height:19px;border-radius:50%;
+    background:#fff;border:3px solid #38bdf8;
+    box-shadow:0 0 12px rgba(56,189,248,.85);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:13px;height:13px;border-radius:50%;
+    background:#fff;border:3px solid #38bdf8;
+    box-shadow:0 0 12px rgba(56,189,248,.85);
+    cursor:pointer;
+  }
+
+  .quick{display:flex;flex-wrap:wrap;gap:7px;}
+  .quick button{
+    flex:1 1 auto;min-width:66px;
+    padding:7px 6px;font-size:12px;font-family:inherit;
+    color:#cbd5e1;background:rgba(51,65,85,.6);
+    border:1px solid rgba(148,163,184,.22);
+    border-radius:9px;cursor:pointer;
+    transition:.18s;
+  }
+  .quick button:hover{
+    background:rgba(56,189,248,.2);
+    border-color:rgba(56,189,248,.6);
+    color:#e0f2fe;
+    transform:translateY(-1px);
+  }
+  .quick button:active{transform:translateY(0);}
+
+  .result-row{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:9px 0;border-bottom:1px dashed rgba(148,163,184,.16);
+    font-size:13px;color:#94a3b8;
+  }
+  .result-row:last-child{border-bottom:0;padding-bottom:0;}
+  .result-row:first-child{padding-top:0;}
+  .result-row b{
+    color:#e2e8f0;font-weight:600;font-size:13.5px;
+    text-align:right;font-variant-numeric:tabular-nums;
+  }
+  .result-row b.tag{
+    color:#7dd3fc;
+    background:rgba(56,189,248,.12);
+    border:1px solid rgba(56,189,248,.3);
+    padding:3px 9px;border-radius:20px;font-size:12.5px;
+    white-space:nowrap;
+  }
+
+  .table-card{margin-top:14px;padding:12px 14px 8px;overflow-x:auto;}
+  .table-card h3{
+    margin:2px 0 10px;font-size:13.5px;color:#94a3b8;font-weight:600;
+    letter-spacing:.4px;
+  }
+  table.rules{
+    width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px;
+  }
+  table.rules th{
+    text-align:left;padding:7px 10px;color:#64748b;font-weight:600;
+    border-bottom:1px solid rgba(148,163,184,.18);white-space:nowrap;
+  }
+  table.rules td{
+    padding:8px 10px;color:#cbd5e1;
+    border-bottom:1px solid rgba(148,163,184,.08);
+    white-space:nowrap;
+  }
+  table.rules tr:last-child td{border-bottom:0;}
+  table.rules tr.active td{
+    background:linear-gradient(90deg,rgba(56,189,248,.16),rgba(56,189,248,.02));
+    color:#e0f2fe;
+  }
+  table.rules tr.active td:first-child{
+    color:#7dd3fc;font-weight:700;
+    box-shadow:inset 3px 0 0 #38bdf8;
+  }
+  table.rules tr{transition:background .25s;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>凸透镜成像规律</h1>
+    <p class="sub">拖动滑块改变物距 u 与焦距 f，观察三条特殊光线的传播与成像变化</p>
+  </header>
+
+  <div class="layout">
+    <div class="card">
+      <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#fbbf24"></i>平行主光轴 → 过焦点</span>
+        <span><i style="background:#4ade80"></i>过光心 → 方向不变</span>
+        <span><i style="background:#a78bfa"></i>过焦点 → 平行射出</span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>物距 u</span><b id="uVal">30.0 cm</b></div>
+          <input type="range" id="uRange" min="2" max="40" step="0.5" value="30">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>焦距 f</span><b id="fVal">10.0 cm</b></div>
+          <input type="range" id="fRange" min="5" max="12" step="0.5" value="10">
+        </div>
+        <div class="quick">
+          <button data-mode="gt2f">u &gt; 2f</button>
+          <button data-mode="eq2f">u = 2f</button>
+          <button data-mode="mid">f &lt; u &lt; 2f</button>
+          <button data-mode="eqf">u = f</button>
+          <button data-mode="lt">u &lt; f</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="result-row"><span>像距 v</span><b id="vVal">15.0 cm</b></div>
+        <div class="result-row"><span>像的性质</span><b id="nature" class="tag">倒立、缩小、实像</b></div>
+        <div class="result-row"><span>应用</span><b id="app">照相机</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <h3>凸透镜成像规律一览</h3>
+    <table class="rules">
+      <thead>
+        <tr><th>物距 u</th><th>像的性质</th><th>像距 v</th><th>应用</th></tr>
+      </thead>
+      <tbody>
+        <tr data-row="0"><td>u &gt; 2f</td><td>倒立、缩小、实像</td><td>f &lt; v &lt; 2f</td><td>照相机、摄像头</td></tr>
+        <tr data-row="1"><td>u = 2f</td><td>倒立、等大、实像</td><td>v = 2f</td><td>测量焦距</td></tr>
+        <tr data-row="2"><td>f &lt; u &lt; 2f</td><td>倒立、放大、实像</td><td>v &gt; 2f</td><td>投影仪、幻灯机</td></tr>
+        <tr data-row="3"><td>u = f</td><td>不成像（平行射出）</td><td>—</td><td>探照灯</td></tr>
+        <tr data-row="4"><td>u &lt; f</td><td>正立、放大、虚像</td><td>与物同侧</td><td>放大镜</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  const cv      = document.getElementById('cv');
+  const ctx     = cv.getContext('2d');
+  const stage   = document.getElementById('stage');
+  const uRange  = document.getElementById('uRange');
+  const fRange  = document.getElementById('fRange');
+  const uVal    = document.getElementById('uVal');
+  const fVal    = document.getElementById('fVal');
+  const vVal    = document.getElementById('vVal');
+  const natureE = document.getElementById('nature');
+  const appE    = document.getElementById('app');
+
+  const H_OBJ = 3;                 // 物体高度（cm）
+  const state = { u: 30, f: 10 };
+
+  const C_PAR = '#fbbf24';         // 平行光 → 过焦点
+  const C_CEN = '#4ade80';         // 过光心
+  const C_FOC = '#a78bfa';         // 过焦点 → 平行射出
+  const C_OBJ = '#f87171';         // 物体
+  const C_IMG = '#38bdf8';         // 像
+
+  let W = 0, H = 0;
+
+  /* ---------- 尺寸自适应 ---------- */
+  function resize(){
+    const w = stage.clientWidth;
+    if (w < 10) return;
+    W = w;
+    H = Math.max(300, Math.min(520, Math.round(w * 0.58)));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width  = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  /* ---------- 主绘制 ---------- */
+  function draw(){
+    if (!W) return;
+    const { u, f } = state;
+    const lensX = Math.round(W * 0.42);
+    const axisY = Math.round(H * 0.44);
+    const scale = Math.min(lensX / 46, (W - lensX) / 46);
+
+    const X = wx => lensX + wx * scale;   // 世界 x(cm) → 屏幕
+    const Y = wy => axisY - wy * scale;   // 世界 y(cm) → 屏幕
+
+    ctx.clearRect(0, 0, W, H);
+
+    /* ---- 主光轴 ---- */
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(148,163,184,.30)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, axisY + .5);
+    ctx.lineTo(W, axisY + .5);
+    ctx.stroke();
+    ctx.restore();
+
+    /* ---- 焦点标记 ---- */
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '11px system-ui,-apple-system,sans-serif';
+    [[-2*f,'2F'],[-f,'F'],[f,"F′"],[2*f,"2F′"]].forEach(([wx, label]) => {
+      const x = X(wx);
+      if (x < 10 || x > W - 10) return;
+      ctx.strokeStyle = 'rgba(148,163,184,.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, axisY - 5);
+      ctx.lineTo(x, axisY + 5);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(148,163,184,.9)';
+      ctx.fillText(label, x, axisY + 9);
+    });
+
+    /* ---- 凸透镜 ---- */
+    const lh = Math.min(axisY, H - axisY) - 26;
+    const lw = 12;
+    ctx.save();
+    const g = ctx.createLinearGradient(lensX - lw * 1.8, 0, lensX + lw * 1.8, 0);
+    g.addColorStop(0,   'rgba(56,189,248,.08)');
+    g.addColorStop(.5,  'rgba(56,189,248,.30)');
+    g.addColorStop(1,   'rgba(56,189,248,.08)');
+    ctx.beginPath();
+    ctx.moveTo(lensX, axisY - lh);
+    ctx.quadraticCurveTo(lensX + lw * 1.8, axisY, lensX, axisY + lh);
+    ctx.quadraticCurveTo(lensX - lw * 1.8, axisY, lensX, axisY - lh);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125,211,252,.85)';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = 'rgba(56,189,248,.8)';
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.restore();
+
+    /* ---- 工具函数 ---- */
+    function seg(p, q, color, dashed, wd){
+      if (!isFinite(p.x) || !isFinite(p.y) || !isFinite(q.x) || !isFinite(q.y)) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = wd || 2;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 7;
+      if (dashed) ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function extendTo(p, d){
+      let t = Infinity;
+      if (d.x >  1e-6) t = Math.min(t, (W - p.x) / d.x);
+      else if (d.x < -1e-6) t = Math.min(t, (0 - p.x) / d.x);
+      if (d.y >  1e-6) t = Math.min(t, (H - p.y) / d.y);
+      else if (d.y < -1e-6) t = Math.min(t, (0 - p.y) / d.y);
+      if (!isFinite(t) || t < 0) t = 0;
+      return { x: p.x + d.x * t, y: p.y + d.y * t };
+    }
+
+    function arrow(p0, p1, color, dashed){
+      const dx = p1.x - p0.x, dy = p1.y - p0.y;
+      const len = Math.hypot(dx, dy);
+      if (!isFinite(len) || len < 1) return;
+      const ux = dx / len, uy = dy / len;
+      const hl = Math.min(14, len * 0.45);
+      const hw = hl * 0.55;
+      const bx = p1.x - ux * hl, by = p1.y - uy * hl;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      if (dashed) ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(bx - uy * hw, by + ux * hw);
+      ctx.lineTo(bx + uy * hw, by - ux * hw);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* ---- 关键点 ---- */
+    const A  = { x: X(-u), y: Y(H_OBJ) };     // 物体顶端
+    const O  = { x: X(0),  y: Y(0) };         // 光心
+    const P1 = { x: X(0),  y: Y(H_OBJ) };     // 平行光线在透镜上的入射点
+    const Fp = { x: X(f),  y: Y(0) };         // 右侧焦点
+
+    /* ---- 光线 1：平行主光轴 → 过焦点 F′ ---- */
+    seg(A, P1, C_PAR);
+    seg(P1, extendTo(P1, { x: Fp.x - P1.x, y: Fp.y - P1.y }), C_PAR);
+
+    /* ---- 光线 2：过光心，方向不变 ---- */
+    seg(A, O, C_CEN);
+    seg(O, extendTo(O, { x: O.x - A.x, y: O.y - A.y }), C_CEN);
+
+    /* ---- 光线 3：过左焦点 F → 平行射出 ---- */
+    let P3 = null;
+    if (Math.abs(f - u) > 0.3){
+      const y3 = H_OBJ * f / (f - u);
+      if (Math.abs(y3) * scale < H * 1.3){
+        P3 = { x: X(0), y: Y(y3) };
+        seg(A, P3, C_FOC);
+        seg(P3, extendTo(P3, { x: 1, y: 0 }), C_FOC);
+      }
+    }
+
+    /* ---- 成像计算 ---- */
+    const isFocal = Math.abs(u - f) < 0.26;
+    let v = 0, hi = 0, isReal = true;
+    if (!isFocal){
+      v  = u * f / (u - f);
+      hi = -H_OBJ * v / u;
+      isReal = v > 0;
+    }
+
+    /* ---- 虚像的反向延长线 ---- */
+    if (!isFocal && !isReal){
+      const P = { x: X(v), y: Y(hi) };
+      seg(P1, P, C_PAR, true, 1.5);
+      if (P3) seg(P3, P, C_FOC, true, 1.5);
+    }
+
+    /* ---- 像 ---- */
+    if (!isFocal && isFinite(v) && isFinite(hi) && Math.abs(hi) < 1e4){
+      const base = { x: X(v), y: Y(0) };
+      const tip  = { x: X(v), y: Y(hi) };
+      if (base.x > -600 && base.x < W + 600){
+        arrow(base, tip, C_IMG, !isReal);
+        ctx.save();
+        ctx.fillStyle = C_IMG;
+        ctx.font = '600 12px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = hi > 0 ? 'bottom' : 'top';
+        ctx.fillText('像', tip.x, hi > 0 ? tip.y - 8 : tip.y + 8);
+        ctx.restore();
+      }
+    }
+
+    /* ---- 物体 ---- */
+    arrow({ x: X(-u), y: Y(0) }, A, C_OBJ, false);
+    ctx.save();
+    ctx.fillStyle = C_OBJ;
+    ctx.font = '600 12px system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('物', A.x, A.y - 8);
+    ctx.restore();
+  }
+
+  /* ---------- 信息面板 ---------- */
+  function updateUI(){
+    const { u, f } = state;
+    uVal.textContent = u.toFixed(1) + ' cm';
+    fVal.textContent = f.toFixed(1) + ' cm';
+
+    const isFocal  = Math.abs(u - f) < 0.26;
+    const isDouble = Math.abs(u - 2 * f) < 0.26;
+
+    let row, nature, app;
+
+    if (isFocal){
+      row = 3;
+      nature = '不成像';
+      app = '探照灯、平行光源';
+      vVal.textContent = '不成像';
+    } else if (u < f){
+      row = 4;
+      nature = '正立、放大、虚像';
+      app = '放大镜';
+      const v = u * f / (u - f);
+      vVal.textContent = Math.abs(v).toFixed(1) + ' cm（与物同侧）';
+    } else if (isDouble){
+      row = 1;
+      nature = '倒立、等大、实像';
+      app = '测量凸透镜焦距';
+      vVal.textContent = (2 * f).toFixed(1) + ' cm';
+    } else if (u < 2 * f){
+      row = 2;
+      nature = '倒立、放大、实像';
+      app = '投影仪、幻灯机';
+      const v = u * f / (u - f);
+      vVal.textContent = v.toFixed(1) + ' cm';
+    } else {
+      row = 0;
+      nature = '倒立、缩小、实像';
+      app = '照相机、摄像头';
+      const v = u * f / (u - f);
+      vVal.textContent = v.toFixed(1) + ' cm';
+    }
+
+    natureE.textContent = nature;
+    appE.textContent = app;
+
+    document.querySelectorAll('table.rules tbody tr').forEach(tr => {
+      tr.classList.toggle('active', tr.dataset.row === String(row));
+    });
+  }
+
+  /* ---------- 交互 ---------- */
+  function refresh(){
+    draw();
+    updateUI();
+  }
+
+  uRange.addEventListener('input', () => {
+    state.u = parseFloat(uRange.value);
+    refresh();
+  });
+
+  fRange.addEventListener('input', () => {
+    state.f = parseFloat(fRange.value);
+    refresh();
+  });
+
+  document.querySelectorAll('.quick button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = state.f;
+      let u;
+      switch (btn.dataset.mode){
+        case 'gt2f': u = 2.6 * f; break;
+        case 'eq2f': u = 2 * f;   break;
+        case 'mid':  u = 1.5 * f; break;
+        case 'eqf':  u = f;       break;
+        default:     u = 0.6 * f; break;
+      }
+      u = Math.round(u * 2) / 2;
+      u = Math.max(2, Math.min(40, u));
+      state.u = u;
+      uRange.value = u;
+      refresh();
+    });
+  });
+
+  /* ---------- 启动 ---------- */
+  let rafId = null;
+  const ro = new ResizeObserver(() => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => { rafId = null; resize(); });
+  });
+  ro.observe(stage);
+
+  window.addEventListener('resize', () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => { rafId = null; resize(); });
+  });
+
+  resize();
+  updateUI();
+})();
+</script>
+</body>
+</html>
